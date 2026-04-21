@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="功能完整的待办清单应用，支持优先级、拖拽排序、截止日期、搜索、分类、本地保存与深色模式">
+  <meta name="keywords" content="待办清单,任务管理,优先级,拖拽排序,截止日期">
+  <meta name="author" content="您的姓名">
+  <title>终极版待办清单应用</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✅</text></svg>">
+  <style>
+    :root {
+      --bg: #eef7f3;
+      --bg-gradient-1: rgba(116, 217, 181, 0.28);
+      --bg-gradient-2: rgba(144, 190, 255, 0.22);
+      --panel: rgba(255, 255, 255, 0.82);
+      --panel-border: rgba(255, 255, 255, 0.7);
+      --card: rgba(255, 255, 255, 0.9);
+      --card-border: rgba(212, 230, 221, 0.95);
+      --text: #21333a;
+      --text-soft: #6d8388;
+      --primary: #4dbf98;
+      --primary-strong: #2fa67d;
+      --primary-soft: rgba(77, 191, 152, 0.14);
+      --danger: #ef5d64;
+      --danger-soft: rgba(239, 93, 100, 0.12);
+      --warning: #f59e0b;
+      --warning-soft: rgba(245, 158, 11, 0.12);
+      --info: #3b82f6;
+      --info-soft: rgba(59, 130, 246, 0.12);
+      --shadow: 0 18px 40px rgba(57, 112, 91, 0.14);
+      --shadow-card: 0 10px 24px rgba(58, 95, 82, 0.08);
+      --input-bg: rgba(255, 255, 255, 0.95);
+      --chip-bg: rgba(255, 255, 255, 0.8);
+      --chip-active-text: #ffffff;
+      --line: #d8e8e1;
+      --done-text: #91a1a6;
+      --done-bg: rgba(243, 247, 245, 0.92);
+      --glow: 0 0 0 4px rgba(77, 191, 152, 0.14);
+      
+      --priority-urgent: #ef4444;
+      --priority-urgent-bg: rgba(239, 68, 68, 0.12);
+      --priority-important: #f59e0b;
+      --priority-important-bg: rgba(245, 158, 11, 0.12);
+      --priority-normal: #6b7280;
+      --priority-normal-bg: rgba(107, 114, 128, 0.12);
+    }
+
+    body.dark {
+      --bg: #111827;
+      --bg-gradient-1: rgba(52, 211, 153, 0.12);
+      --bg-gradient-2: rgba(96, 165, 250, 0.12);
+      --panel: rgba(17, 24, 39, 0.74);
+      --panel-border: rgba(255, 255, 255, 0.06);
+      --card: rgba(22, 31, 48, 0.92);
+      --card-border: rgba(78, 96, 123, 0.32);
+      --text: #eef6f7;
+      --text-soft: #9cb0ba;
+      --primary: #34d399;
+      --primary-strong: #10b981;
+      --primary-soft: rgba(52, 211, 153, 0.16);
+      --danger: #fb7185;
+      --danger-soft: rgba(251, 113, 133, 0.14);
+      --warning: #fbbf24;
+      --warning-soft: rgba(251, 191, 36, 0.14);
+      --info: #60a5fa;
+      --info-soft: rgba(96, 165, 250, 0.16);
+      --shadow: 0 18px 42px rgba(0, 0, 0, 0.34);
+      --shadow-card: 0 10px 24px rgba(0, 0, 0, 0.2);
+      --input-bg: rgba(15, 23, 42, 0.9);
+      --chip-bg: rgba(20, 29, 45, 0.9);
+      --chip-active-text: #07140f;
+      --line: rgba(113, 132, 157, 0.34);
+      --done-text: #7f919e;
+      --done-bg: rgba(27, 37, 55, 0.95);
+      --glow: 0 0 0 4px rgba(52, 211, 153, 0.12);
+      
+      --priority-urgent: #f87171;
+      --priority-urgent-bg: rgba(248, 113, 113, 0.16);
+      --priority-important: #fbbf24;
+      --priority-important-bg: rgba(251, 191, 36, 0.16);
+      --priority-normal: #9ca3af;
+      --priority-normal-bg: rgba(156, 163, 175, 0.16);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 0% 0%, var(--bg-gradient-1), transparent 32%),
+        radial-gradient(circle at 100% 100%, var(--bg-gradient-2), transparent 28%),
+        linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0)),
+        var(--bg);
+      display: flex;
+      justify-content: center;
+      padding: 26px 16px;
+      transition: background 0.35s ease, color 0.25s ease;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 920px;
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(18px);
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+      padding: 24px;
+      position: relative;
+      overflow: hidden;
+      animation: appFadeIn 0.5s ease;
+    }
+
+    .app::before,
+    .app::after {
+      content: "";
+      position: absolute;
+      border-radius: 50%;
+      pointer-events: none;
+      filter: blur(10px);
+      opacity: 0.7;
+    }
+
+    .app::before {
+      width: 220px;
+      height: 220px;
+      right: -70px;
+      top: -90px;
+      background: radial-gradient(circle, rgba(77, 191, 152, 0.22), transparent 70%);
+    }
+
+    .app::after {
+      width: 180px;
+      height: 180px;
+      left: -60px;
+      bottom: -80px;
+      background: radial-gradient(circle, rgba(121, 161, 255, 0.18), transparent 70%);
+    }
+
+    .topbar, .composer, .search-bar, .toolbar, .list {
+      position: relative;
+      z-index: 1;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .title-wrap { min-width: 0; }
+
+    .title {
+      margin: 0;
+      font-size: clamp(28px, 4vw, 40px);
+      line-height: 1.1;
+      letter-spacing: 0.02em;
+    }
+
+    .subtitle {
+      margin: 10px 0 0;
+      color: var(--text-soft);
+      font-size: 15px;
+      line-height: 1.6;
+    }
+
+    .theme-btn {
+      border: 1px solid var(--line);
+      background: var(--chip-bg);
+      color: var(--text);
+      min-width: 108px;
+      height: 46px;
+      padding: 0 16px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .theme-btn:hover { transform: translateY(-1px); }
+
+    .priority-selector {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .priority-label {
+      font-size: 14px;
+      color: var(--text-soft);
+      font-weight: 600;
+    }
+
+    .priority-buttons {
+      display: flex;
+      gap: 8px;
+    }
+
+    .priority-btn {
+      padding: 6px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--chip-bg);
+      color: var(--text-soft);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .priority-btn:hover { transform: translateY(-1px); }
+    .priority-btn.active { color: white; border-color: transparent; }
+    .priority-btn[data-priority="urgent"].active { background: var(--priority-urgent); }
+    .priority-btn[data-priority="important"].active { background: var(--priority-important); }
+    .priority-btn[data-priority="normal"].active { background: var(--priority-normal); }
+    .priority-btn[data-priority="urgent"]:not(.active):hover { border-color: var(--priority-urgent); color: var(--priority-urgent); }
+    .priority-btn[data-priority="important"]:not(.active):hover { border-color: var(--priority-important); color: var(--priority-important); }
+    .priority-btn[data-priority="normal"]:not(.active):hover { border-color: var(--priority-normal); color: var(--priority-normal); }
+
+    .composer {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .todo-input {
+      width: 100%;
+      height: 54px;
+      padding: 0 18px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--input-bg);
+      color: var(--text);
+      font-size: 16px;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .todo-input:focus { border-color: var(--primary); box-shadow: var(--glow); }
+
+    .add-btn {
+      height: 54px;
+      padding: 0 24px;
+      border: none;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--primary), var(--primary-strong));
+      color: #fff;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 12px 24px rgba(33, 169, 124, 0.24);
+      transition: transform 0.15s ease, filter 0.2s ease;
+    }
+
+    .add-btn:hover { filter: brightness(1.04); }
+
+    .search-bar {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .search-input {
+      flex: 1;
+      min-width: 200px;
+      height: 46px;
+      padding: 0 16px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--input-bg);
+      color: var(--text);
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .search-input:focus { border-color: var(--primary); box-shadow: var(--glow); }
+
+    .category-select, .priority-filter-select {
+      height: 46px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--input-bg);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .date-input {
+      height: 46px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--input-bg);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin: 4px 0 18px;
+    }
+
+    .toolbar-left, .toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .stats {
+      color: var(--text-soft);
+      font-size: 14px;
+      white-space: nowrap;
+    }
+
+    .filters {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px;
+      background: var(--chip-bg);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.15);
+    }
+
+    .filter-btn, .clear-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-soft);
+      height: 38px;
+      padding: 0 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      transition: background 0.2s ease, color 0.2s ease, transform 0.15s ease;
+    }
+
+    .filter-btn.active {
+      background: linear-gradient(135deg, var(--primary), var(--primary-strong));
+      color: var(--chip-active-text);
+      box-shadow: 0 8px 20px rgba(41, 176, 126, 0.24);
+    }
+
+    .clear-btn {
+      background: var(--chip-bg);
+      border: 1px solid var(--line);
+      color: var(--text);
+    }
+
+    .clear-btn:hover {
+      background: var(--primary-soft);
+      border-color: rgba(77, 191, 152, 0.3);
+    }
+
+    .hint {
+      margin-top: 4px;
+      color: var(--text-soft);
+      font-size: 13px;
+    }
+
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .empty {
+      padding: 34px 16px;
+      border-radius: 22px;
+      text-align: center;
+      color: var(--text-soft);
+      background: rgba(255, 255, 255, 0.25);
+      border: 1px dashed var(--line);
+      animation: fadeIn 0.3s ease;
+    }
+
+    .item {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      gap: 12px;
+      align-items: center;
+      padding: 14px 14px 14px 16px;
+      border-radius: 18px;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      box-shadow: var(--shadow-card);
+      animation: itemIn 0.28s ease;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.2s ease, opacity 0.2s ease;
+      cursor: grab;
+    }
+
+    .item.dragging {
+      opacity: 0.5;
+      transform: scale(1.02);
+      box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+    }
+
+    .item.overdue { border-color: var(--danger); background: var(--danger-soft); }
+    .item.urgent { border-left: 4px solid var(--priority-urgent); }
+    .item.important { border-left: 4px solid var(--priority-important); }
+    .item.normal { border-left: 4px solid var(--priority-normal); }
+    .item:hover { transform: translateY(-1px); box-shadow: 0 14px 30px rgba(58, 95, 82, 0.12); }
+
+    .drag-handle {
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-soft);
+      cursor: grab;
+      user-select: none;
+    }
+
+    .item-main {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .item-content {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+    }
+
+    .check-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2px solid rgba(120, 185, 160, 0.8);
+      background: transparent;
+      flex-shrink: 0;
+      cursor: pointer;
+      position: relative;
+      transition: all 0.2s ease;
+    }
+
+    .check-btn::after {
+      content: "";
+      position: absolute;
+      left: 7px;
+      top: 6px;
+      width: 8px;
+      height: 4px;
+      border-left: 2px solid transparent;
+      border-bottom: 2px solid transparent;
+      transform: rotate(-45deg);
+      transition: border-color 0.2s ease;
+    }
+
+    .check-btn:hover { box-shadow: 0 0 0 4px rgba(77, 191, 152, 0.08); }
+
+    .text {
+      font-size: 16px;
+      line-height: 1.55;
+      word-break: break-word;
+      transition: color 0.2s ease, text-decoration-color 0.2s ease;
+      cursor: text;
+    }
+
+    .meta {
+      color: var(--text-soft);
+      font-size: 12px;
+      line-height: 1.4;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .category-tag, .priority-badge {
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #fff;
+    }
+
+    .priority-badge.urgent { background: var(--priority-urgent); }
+    .priority-badge.important { background: var(--priority-important); }
+    .priority-badge.normal { background: var(--priority-normal); }
+
+    .item.completed {
+      background: var(--done-bg);
+      opacity: 0.92;
+    }
+
+    .item.completed .check-btn {
+      background: linear-gradient(135deg, var(--primary), var(--primary-strong));
+      border-color: transparent;
+      box-shadow: 0 8px 18px rgba(33, 169, 124, 0.22);
+    }
+
+    .item.completed .check-btn::after { border-color: #fff; }
+    .item.completed .text { color: var(--done-text); text-decoration: line-through; text-decoration-thickness: 2px; }
+
+    .item-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .delete-btn {
+      width: 38px;
+      height: 38px;
+      border: none;
+      border-radius: 50%;
+      background: var(--danger-soft);
+      color: var(--danger);
+      cursor: pointer;
+      font-size: 24px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s ease, color 0.2s ease, transform 0.15s ease;
+    }
+
+    .delete-btn:hover { background: var(--danger); color: #fff; }
+
+    .edit-input {
+      width: 100%;
+      border: 1px solid var(--line);
+      background: var(--input-bg);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 15px;
+      line-height: 1.5;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      width: fit-content;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary-strong);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @keyframes appFadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes itemIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @media (max-width: 720px) {
+      body { padding: 14px; }
+      .app { padding: 18px; border-radius: 22px; }
+      .topbar { align-items: stretch; flex-direction: column; }
+      .theme-btn { width: 100%; }
+      .composer { grid-template-columns: 1fr; }
+      .add-btn { width: 100%; }
+      .search-bar { flex-direction: column; }
+      .search-input, .category-select, .priority-filter-select, .date-input { width: 100%; }
+      .priority-selector { flex-direction: column; align-items: stretch; }
+      .priority-buttons { justify-content: space-between; }
+      .toolbar { align-items: stretch; }
+      .toolbar-left, .toolbar-right, .filters { width: 100%; }
+      .filters { justify-content: space-between; }
+      .filter-btn { flex: 1; }
+    }
+
+    @media (max-width: 520px) {
+      .item { grid-template-columns: 1fr; align-items: stretch; }
+      .item-actions { justify-content: flex-end; }
+      .drag-handle { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="title-wrap">
+        <div class="badge">✨ 终极版 To-do（带优先级）</div>
+        <h1 class="title">待办清单应用</h1>
+        <p class="subtitle">
+          支持优先级、拖拽排序、截止日期、搜索、分类、本地保存与深色模式
+        </p>
+      </div>
+      <button id="themeBtn" class="theme-btn" type="button" aria-label="切换深色模式">
+        <span id="themeIcon">🌙</span>
+        <span id="themeText">深色模式</span>
+      </button>
+    </header>
+
+    <div class="priority-selector">
+      <span class="priority-label">优先级：</span>
+      <div class="priority-buttons">
+        <button class="priority-btn active" data-priority="normal" type="button">
+          <span>●</span> 普通
+        </button>
+        <button class="priority-btn" data-priority="important" type="button">
+          <span>●</span> 重要
+        </button>
+        <button class="priority-btn" data-priority="urgent" type="button">
+          <span>●</span> 紧急
+        </button>
+      </div>
+    </div>
+
+    <section class="composer">
+      <input
+        id="todoInput"
+        class="todo-input"
+        type="text"
+        placeholder="输入新的待办事项，按回车也可以添加..."
+        maxlength="200"
+      />
+      <button id="addBtn" class="add-btn" type="button">添加事项</button>
+    </section>
+
+    <section class="search-bar">
+      <input
+        id="searchInput"
+        class="search-input"
+        type="text"
+        placeholder="搜索待办事项..."
+      />
+      <select id="categorySelect" class="category-select">
+        <option value="">全部分类</option>
+        <option value="work">💼 工作</option>
+        <option value="life">🏠 生活</option>
+        <option value="study">📚 学习</option>
+        <option value="other">📌 其他</option>
+      </select>
+      <select id="priorityFilterSelect" class="priority-filter-select">
+        <option value="">全部优先级</option>
+        <option value="urgent">🔴 紧急</option>
+        <option value="important">🟡 重要</option>
+        <option value="normal">⚪ 普通</option>
+      </select>
+      <input id="dateInput" class="date-input" type="date" />
+    </section>
+
+    <section class="toolbar">
+      <div class="toolbar-left">
+        <div id="stats" class="stats">0 项待办</div>
+        <div class="filters" aria-label="筛选待办事项">
+          <button class="filter-btn active" data-filter="all" type="button">全部</button>
+          <button class="filter-btn" data-filter="active" type="button">未完成</button>
+          <button class="filter-btn" data-filter="completed" type="button">已完成</button>
+        </div>
+      </div>
+      <div class="toolbar-right">
+        <button id="clearCompletedBtn" class="clear-btn" type="button">清除已完成</button>
+      </div>
+    </section>
+
+    <div class="hint">提示：双击编辑 · 拖拽排序 · 优先级颜色边框 · 紧急事项优先显示</div>
+
+    <section id="todoList" class="list"></section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'ultimate_todo_with_priority_github';
+    const THEME_KEY = 'ultimate_todo_theme_github';
+
+    const todoInput = document.getElementById('todoInput');
+    const addBtn = document.getElementById('addBtn');
+    const todoList = document.getElementById('todoList');
+    const stats = document.getElementById('stats');
+    const clearCompletedBtn = document.getElementById('clearCompletedBtn');
+    const themeBtn = document.getElementById('themeBtn');
+    const themeText = document.getElementById('themeText');
+    const themeIcon = document.getElementById('themeIcon');
+    const searchInput = document.getElementById('searchInput');
+    const categorySelect = document.getElementById('categorySelect');
+    const priorityFilterSelect = document.getElementById('priorityFilterSelect');
+    const dateInput = document.getElementById('dateInput');
+    const priorityButtons = document.querySelectorAll('.priority-btn');
+    const filterButtons = Array.from(document.querySelectorAll('.filter-btn'));
+
+    let todos = loadTodos();
+    let currentFilter = 'all';
+    let editingId = null;
+    let draggedItem = null;
+    let currentPriority = 'normal';
+
+    const CATEGORIES = {
+      work: { label: '工作', color: '#3b82f6' },
+      life: { label: '生活', color: '#10b981' },
+      study: { label: '学习', color: '#8b5cf6' },
+      other: { label: '其他', color: '#6b7280' }
+    };
+
+    const PRIORITIES = {
+      urgent: { label: '紧急', color: 'var(--priority-urgent)', bg: 'var(--priority-urgent-bg)', order: 1 },
+      important: { label: '重要', color: 'var(--priority-important)', bg: 'var(--priority-important-bg)', order: 2 },
+      normal: { label: '普通', color: 'var(--priority-normal)', bg: 'var(--priority-normal-bg)', order: 3 }
+    };
+
+    applySavedTheme();
+    updatePriorityButtons();
+    render();
+
+    function loadTodos() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        console.error('读取数据失败', e);
+        return [];
+      }
+    }
+
+    function saveTodos() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(todos));
+    }
+
+    function createTodo(text) {
+      const now = Date.now();
+      return {
+        id: now + Math.random().toString(16).slice(2),
+        text,
+        completed: false,
+        createdAt: now,
+        updatedAt: now,
+        dueDate: dateInput.value || null,
+        category: categorySelect.value || 'other',
+        priority: currentPriority
+      };
+    }
+
+    function addTodo() {
+      const text = todoInput.value.trim();
+      if (!text) return;
+
+      const newTodo = createTodo(text);
+      todos.unshift(newTodo);
+      saveTodos();
+      todoInput.value = '';
+      dateInput.value = '';
+      render();
+      todoInput.focus();
+    }
+
+    function toggleTodo(id) {
+      todos = todos.map(t => t.id === id ? { ...t, completed: !t.completed, updatedAt: Date.now() } : t);
+      saveTodos();
+      render();
+    }
+
+    function deleteTodo(id) {
+      todos = todos.filter(t => t.id !== id);
+      if (editingId === id) editingId = null;
+      saveTodos();
+      render();
+    }
+
+    function clearCompleted() {
+      todos = todos.filter(t => !t.completed);
+      saveTodos();
+      render();
+    }
+
+    function setPriority(priority) {
+      currentPriority = priority;
+      updatePriorityButtons();
+    }
+
+    function updatePriorityButtons() {
+      priorityButtons.forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.priority === currentPriority);
+      });
+    }
+
+    function setFilter(filter) {
+      currentFilter = filter;
+      filterButtons.forEach(btn => btn.classList.toggle('active', btn.dataset.filter === filter));
+      render();
+    }
+
+    function getFilteredTodos() {
+      let list = todos;
+
+      if (currentFilter === 'active') list = list.filter(t => !t.completed);
+      if (currentFilter === 'completed') list = list.filter(t => t.completed);
+
+      const keyword = searchInput.value.trim().toLowerCase();
+      if (keyword) {
+        list = list.filter(t => t.text.toLowerCase().includes(keyword));
+      }
+
+      const cat = categorySelect.value;
+      if (cat) {
+        list = list.filter(t => t.category === cat);
+      }
+
+      const priorityFilter = priorityFilterSelect.value;
+      if (priorityFilter) {
+        list = list.filter(t => t.priority === priorityFilter);
+      }
+
+      list.sort((a, b) => {
+        const priorityOrder = { urgent: 1, important: 2, normal: 3 };
+        return priorityOrder[a.priority] - priorityOrder[b.priority];
+      });
+
+      return list;
+    }
+
+    function startEdit(id) {
+      editingId = id;
+      render();
+      const input = todoList.querySelector(`.edit-input[data-id="${id}"]`);
+      if (input) { input.focus(); input.select(); }
+    }
+
+    function saveEdit(id, text) {
+      const trimmed = text.trim();
+      if (!trimmed) { deleteTodo(id); return; }
+      todos = todos.map(t => t.id === id ? { ...t, text: trimmed, updatedAt: Date.now() } : t);
+      editingId = null;
+      saveTodos();
+      render();
+    }
+
+    function cancelEdit() {
+      editingId = null;
+      render();
+    }
+
+    function updateStats() {
+      const total = todos.length;
+      const completed = todos.filter(t => t.completed).length;
+      const pending = total - completed;
+      
+      const urgentCount = todos.filter(t => t.priority === 'urgent').length;
+      const importantCount = todos.filter(t => t.priority === 'important').length;
+      const normalCount = todos.filter(t => t.priority === 'normal').length;
+      
+      stats.textContent = `共 ${total} 项（紧急:${urgentCount} 重要:${importantCount} 普通:${normalCount}）`;
+    }
+
+    function formatDate(ts) {
+      if (!ts) return '';
+      const d = new Date(ts);
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+
+    function isOverdue(dueDate) {
+      if (!dueDate) return false;
+      const today = new Date();
+      today.setHours(0,0,0,0);
+      const due = new Date(dueDate);
+      due.setHours(0,0,0,0);
+      return due < today;
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function render() {
+      updateStats();
+      const visible = getFilteredTodos();
+
+      if (visible.length === 0) {
+        todoList.innerHTML = `<div class="empty">暂无待办事项。开始添加您的第一个任务吧！</div>`;
+        return;
+      }
+
+      todoList.innerHTML = visible.map(todo => {
+        const isEditing = editingId === todo.id;
+        const overdue = isOverdue(todo.dueDate);
+        const cat = CATEGORIES[todo.category] || CATEGORIES.other;
+        const priority = PRIORITIES[todo.priority] || PRIORITIES.normal;
+
+        return `
+          <article class="item ${todo.completed ? 'completed' : ''} ${overdue ? 'overdue' : ''} ${todo.priority}"
+                   draggable="true"
+                   data-id="${todo.id}">
+            <div class="drag-handle" title="拖拽排序">☰</div>
+            <div class="item-main">
+              <button class="check-btn" data-action="toggle" data-id="${todo.id}" aria-label="切换完成"></button>
+              <div class="item-content">
+                ${isEditing ? `
+                  <input class="edit-input" data-id="${todo.id}" value="${escapeHtml(todo.text)}" />
+                ` : `
+                  <div class="text" data-action="edit" data-id="${todo.id}">${escapeHtml(todo.text)}</div>
+                `}
+                <div class="meta">
+                  <span class="priority-badge ${todo.priority}">${priority.label}</span>
+                  <span class="category-tag" style="background:${cat.color}">${cat.label}</span>
+                  ${todo.dueDate ? `<span>📅 ${todo.dueDate}</span>` : ''}
+                  <span>🕒 ${formatDate(todo.updatedAt)}</span>
+                </div>
+              </div>
+            </div>
+            <div class="item-actions">
+              <button class="delete-btn" data-action="delete" data-id="${todo.id}">×</button>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      bindDragEvents();
+    }
+
+    function bindDragEvents() {
+      const items = todoList.querySelectorAll('.item');
+      items.forEach(item => {
+        item.addEventListener('dragstart', e => {
+          draggedItem = item;
+          item.classList.add('dragging');
+          e.dataTransfer.setData('text/plain', item.dataset.id);
+        });
+        item.addEventListener('dragend', () => {
+          item.classList.remove('dragging');
+          draggedItem = null;
+        });
+        item.addEventListener('dragover', e => e.preventDefault());
+        item.addEventListener('drop', e => {
+          e.preventDefault();
+          const draggedId = draggedItem.dataset.id;
+          const targetId = item.dataset.id;
+          if (draggedId === targetId) return;
+
+          const draggedIndex = todos.findIndex(t => t.id === draggedId);
+          const targetIndex = todos.findIndex(t => t.id === targetId);
+
+          const [moved] = todos.splice(draggedIndex, 1);
+          todos.splice(targetIndex, 0, moved);
+          saveTodos();
+          render();
+        });
+      });
+    }
+
+    addBtn.addEventListener('click', addTodo);
+    todoInput.addEventListener('keydown', e => e.key === 'Enter' && addTodo());
+
+    priorityButtons.forEach(btn => {
+      btn.addEventListener('click', () => setPriority(btn.dataset.priority));
+    });
+
+    searchInput.addEventListener('input', render);
+    categorySelect.addEventListener('change', render);
+    priorityFilterSelect.addEventListener('change', render);
+    dateInput.addEventListener('change', () => {});
+
+    clearCompletedBtn.addEventListener('click', clearCompleted);
+
+    themeBtn.addEventListener('click', () => {
+      const isDark = document.body.classList.contains('dark');
+      setTheme(isDark ? 'light' : 'dark');
+    });
+
+    filterButtons.forEach(btn => btn.addEventListener('click', () => setFilter(btn.dataset.filter)));
+
+    todoList.addEventListener('click', e => {
+      const target = e.target.closest('[data-action]');
+      if (!target) return;
+      const { action, id } = target.dataset;
+      if (action === 'toggle') toggleTodo(id);
+      if (action === 'delete') deleteTodo(id);
+    });
+
+    todoList.addEventListener('dblclick', e => {
+      const target = e.target.closest('[data-action="edit"]');
+      if (target) startEdit(target.dataset.id);
+    });
+
+    todoList.addEventListener('keydown', e => {
+      const input = e.target.closest('.edit-input');
+      if (!input) return;
+      if (e.key === 'Enter') saveEdit(input.dataset.id, input.value);
+      if (e.key === 'Escape') cancelEdit();
+    });
+
+    todoList.addEventListener('focusout', e => {
+      const input = e.target.closest('.edit-input');
+      if (input && editingId === input.dataset.id) saveEdit(input.dataset.id, input.value);
+    });
+
+    function applySavedTheme() {
+      const saved = localStorage.getItem(THEME_KEY);
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      setTheme(saved || (prefersDark ? 'dark' : 'light'));
+    }
+
+    function setTheme(mode) {
+      const isDark = mode === 'dark';
+      document.body.classList.toggle('dark', isDark);
+      localStorage.setItem(THEME_KEY, mode);
+      themeIcon.textContent = isDark ? '☀️' : '🌙';
+      themeText.textContent = isDark ? '浅色模式' : '深色模式';
+    }
+  </script>
+</body>
+</html>
